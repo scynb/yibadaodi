@@ -489,6 +489,7 @@
     for (var i=iEnd; i>=iStart; i--){
       var sy = -i*GAP + G.camY;
       if (sy < -DIAM || sy > H + DIAM) continue;
+      if (G.state !== 'aim' && i < G.idx) continue;   // 已经穿过的层不再显示
       var lx = layerX(i);
       var isNext = (i === G.idx && G.state === 'fly');
       drawCoin(lx, sy, DIAM, { glow: isNext ? 0.45 : 0 });
