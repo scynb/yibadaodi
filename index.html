@@ -149,7 +149,8 @@
     camY: 0,               // 相机偏移：屏幕 y = worldY + camY
     idx: 0,                // 下一个要穿过的层号
     driftDir: 1,
-    driftAcc: 0,
+    driftDir: 1,
+    d0: 0,
     vy: 0,
     score: 0, best: 0,
     particles: [],
@@ -273,7 +274,7 @@
     G.worldY = 0;
     G.idx = 0;
     G.score = 0;
-    G.driftAcc = d0;                       // 起手偏差计入累积
+    G.d0 = d0;                             // 起手偏差：决定后面歪得快不快
     G.driftDir = (G.aimX - cx) >= 0 ? 1 : -1;
     if (Math.abs(G.aimX - cx) < 1.5) G.driftDir = Math.random() < 0.5 ? -1 : 1;
     G.time = G.t;
@@ -292,11 +293,13 @@
       localStorage.setItem('yibadaodi:best', String(G.best));
       elBest.textContent = G.best;
     }
-    // 漂移：层数越高越容易被"蹭歪"，而且有一定的正反馈（越歪越歪）
-    var pull = (G.headX - W/2) * 0.065;
-    var kick = G.driftDir * rand(0.35, 0.92 + G.score*0.04) + rand(-0.45, 0.45);
-    G.headX += kick + pull;
-    G.driftDir = (G.headX - W/2) >= 0 ? 1 : -1;
+    // 漂移只由起手偏差决定：对准了几乎一动不动，偏了几像素才会慢慢往外飘
+    var off = G.headX - W/2;
+    var ad = Math.abs(off);
+    var q = Math.min(1, G.d0 / 16);
+    var rate = 0.0035 + Math.pow(q, 2.6) * 4.2;
+    var dir = ad > 0.6 ? (off > 0 ? 1 : -1) : G.driftDir;
+    G.headX += dir * rate + rand(-1, 1) * rate * 0.16;
 
     burst(G.headX, sy, 16);
     G.shake = Math.max(G.shake, 2.6);
@@ -356,10 +359,10 @@
 
     if (G.state === 'aim'){
       G.aimT += dt * (Math.PI*2 / AIM_PERIOD);
-      var amp = Math.min(22, W*0.06);
+      var amp = Math.min(46, W*0.118);
       var sv = Math.sin(G.aimT);
-      // 中心附近放慢，方便"对准中间"；两端快速掠过
-      sv = (sv < 0 ? -1 : 1) * Math.pow(Math.abs(sv), 1.7);
+      // 中心稍微放慢，两端掠过时更快，逼你抓准时机
+      sv = (sv < 0 ? -1 : 1) * Math.pow(Math.abs(sv), 1.45);
       G.aimX = W/2 + sv * amp;
       G.headX = G.aimX;
       G.headY = baseY();
@@ -493,6 +496,28 @@
       var lx = layerX(i);
       var isNext = (i === G.idx && G.state === 'fly');
       drawCoin(lx, sy, DIAM, { glow: isNext ? 0.45 : 0 });
+    }
+
+    // 瞄准线：短短一条，贴着头顶往上指
+    if (G.state === 'aim'){
+      var ax = G.aimX;
+      var y0 = baseY() - DIAM*0.52;
+      var y1 = y0 - 34;
+      var near = Math.abs(ax - W/2) < 6;
+      ctx.save();
+      ctx.lineCap = 'round';
+      // 外发光
+      ctx.strokeStyle = near ? 'rgba(255,214,90,.36)' : 'rgba(255,255,255,.26)';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(ax, y0); ctx.lineTo(ax, y1); ctx.stroke();
+      // 线本体
+      ctx.strokeStyle = near ? 'rgba(255,214,90,.98)' : 'rgba(255,255,255,.86)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ax, y0); ctx.lineTo(ax, y1); ctx.stroke();
+      // 顶端小点
+      ctx.fillStyle = near ? 'rgba(255,236,150,1)' : 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(ax, y1, near ? 3.4 : 2.6, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
     }
 
     // 粒子
