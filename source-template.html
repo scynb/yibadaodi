@@ -244,7 +244,7 @@
     G.worldY = 0;
     G.headY = baseY();
     G.headX = W/2;
-    G.camY = baseY();
+    G.camY = baseY() - GAP;
     G.driftDir = Math.random() < 0.5 ? -1 : 1;
     G.driftAcc = 0;
     G.vy = 0;
@@ -363,7 +363,7 @@
       G.aimX = W/2 + sv * amp;
       G.headX = G.aimX;
       G.headY = baseY();
-      G.camY = baseY();
+      G.camY = baseY() - GAP;
       return;
     }
 
